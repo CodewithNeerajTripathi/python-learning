@@ -10,4 +10,15 @@ def home():
 def hello():
     return {"message": "Hello Neeraj"}
 @app.get("/hello/{name}")
-def hello_
+def hello_name(name: str):
+    return {"massage": f"hello {name}"}
+
+from pydantic import BaseModel
+
+class Student(BaseModel):
+    name: str
+    age: int
+
+@app.post("/students")
+def add_student(student: Student):
+    return {"message": f"Added {student.name}", "age": student.age}
