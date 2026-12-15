@@ -46,4 +46,19 @@ print(cursor.fetchall())
 cursor.execute("SELECT DISTINCT grade FROM students")
 print(cursor.fetchall())
 
+cursor.execute("UPDATE students SET score = ? WHERE name = ?", (45, "Ravi"))
+conn.commit()
+cursor.execute("SELECT name, score FROM students")
+print(cursor.fetchall())
+
+cursor.execute("INSERT INTO students (name, grade, score) VALUES (?, ?, ?)", ("Kabir", 5, 20))
+conn.commit()
+cursor.execute("SELECT name, score FROM students")
+print(cursor.fetchall())
+
+cursor.execute("DELETE FROM students WHERE name = ?", ("Kabir",))
+conn.commit()
+cursor.execute("SELECT name, score FROM students")
+print(cursor.fetchall())
+
 conn.close()
