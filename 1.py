@@ -14,3 +14,4 @@ print(len(t))
 print(t.count(2))   
 for x in t:
    print(x)
+
