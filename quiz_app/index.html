@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Maker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4fb;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1f2340;
+    }
+    .hidden { display: none; }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      margin: 20px;
+      padding: 32px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(60, 60, 120, 0.12);
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; text-align: center; }
+    .sub { margin: 0 0 24px; color: #6b7090; font-size: 15px; text-align: center; }
+    .drop {
+      display: block;
+      padding: 36px 16px;
+      border: 2px dashed #b9bdf0;
+      border-radius: 16px;
+      background: #f7f8ff;
+      cursor: pointer;
+      text-align: center;
+    }
+    .drop:hover { background: #eef0ff; }
+    .icon { font-size: 40px; }
+    .drop strong { display: block; margin-top: 8px; }
+    .hint { margin-top: 4px; color: #6b7090; font-size: 13px; }
+    #file-name, #status-box {
+      margin-top: 14px; font-size: 14px; color: #3d44c4; min-height: 20px; text-align: center;
+    }
+    .primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #4f56e0;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary:disabled { background: #c9cbe8; cursor: not-allowed; }
+    .progress-text { font-size: 14px; color: #6b7090; margin-bottom: 8px; }
+    .bar { height: 8px; background: #e6e8fa; border-radius: 8px; overflow: hidden; }
+    #bar-fill { height: 100%; width: 0%; background: #4f56e0; transition: width 0.3s; }
+    #question-text { font-size: 20px; font-weight: 600; margin: 24px 0 16px; line-height: 1.4; }
+    .option {
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      border: 2px solid #e1e3f5;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1f2340;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .option:hover { border-color: #b9bdf0; }
+    .option.picked { border-color: #4f56e0; background: #eef0ff; }
+    .center { text-align: center; }
+    .score { font-size: 48px; font-weight: 700; text-align: center; color: #4f56e0; margin: 8px 0 4px; }
+    .review-item { padding: 14px 16px; border-radius: 12px; margin-bottom: 12px; border: 2px solid; font-size: 14px; line-height: 1.5; }
+    .review-item.right { border-color: #bfe6c9; background: #f1fbf4; }
+    .review-item.wrong { border-color: #f3c2c2; background: #fff4f4; }
+    .review-q { font-weight: 600; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="screen-upload">
+    <h1>Quiz Maker</h1>
+    <p class="sub">Upload a chapter and get a 10 question quiz.</p>
+
+    <label class="drop" for="file-input">
+      <div class="icon">&#128196;</div>
+      <strong>Click to choose a file</strong>
+      <div class="hint">PDF or photo of the chapter</div>
+    </label>
+    <input type="file" id="file-input" accept=".pdf,image/*" hidden>
+    <div id="file-name"></div>
+
+    <button class="primary" id="make-btn" disabled>Make quiz from this chapter</button>
+    <div id="status-box"></div>
+  </div>
+
+  <div class="card hidden" id="screen-quiz">
+    <div class="progress-text" id="progress-text"></div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <div id="question-text"></div>
+    <div id="options-box"></div>
+    <button class="primary" id="next-btn" disabled>Next</button>
+  </div>
+
+  <div class="card hidden" id="screen-result">
+    <h1>Quiz finished</h1>
+    <div class="score" id="score-text"></div>
+    <p class="sub" id="result-text"></p>
+    <div id="review-box"></div>
+    <button class="primary" id="again-btn">Start new quiz</button>
+  </div>
+  <script>
+    var fileInput = document.getElementById("file-input");
+    var fileName = document.getElementById("file-name");
+    var makeBtn = document.getElementById("make-btn");
+    var statusBox = document.getElementById("status-box");
+
+    var progressText = document.getElementById("progress-text");
+    var barFill = document.getElementById("bar-fill");
+    var questionText = document.getElementById("question-text");
+    var optionsBox = document.getElementById("options-box");
+    var nextBtn = document.getElementById("next-btn");
+    var resultText = document.getElementById("result-text");
+    var againBtn = document.getElementById("again-btn");
+
+    var questions = [];
+    var current = 0;
+    var answers = [];
+    var selected = null;
+
+    function showScreen(id) {
+      document.getElementById("screen-upload").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.add("hidden");
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    fileInput.addEventListener("change", function () {
+      if (fileInput.files.length > 0) {
+        fileName.textContent = "Selected: " + fileInput.files[0].name;
+        makeBtn.disabled = false;
+      }
+    });
+
+    makeBtn.addEventListener("click", function () {
+      var formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      statusBox.textContent = "Making your quiz... this takes about 30 seconds.";
+      makeBtn.disabled = true;
+
+      fetch("/make-quiz", { method: "POST", body: formData })
+        .then(function (res) {
+          if (!res.ok) { throw new Error("Server said " + res.status); }
+          return res.json();
+        })
+        .then(function (data) {
+          if (data.questions.length === 0) {
+            throw new Error("No good questions came back. Try again.");
+          }
+          questions = data.questions;
+          current = 0;
+          answers = [];
+          showScreen("screen-quiz");
+          showQuestion();
+        })
+        .catch(function (error) {
+          statusBox.textContent = "Something went wrong: " + error.message;
+          makeBtn.disabled = false;
+        });
+    });
+
+    function showQuestion() {
+      var q = questions[current];
+      progressText.textContent = "Question " + (current + 1) + " of " + questions.length;
+      barFill.style.width = (current / questions.length * 100) + "%";
+      questionText.textContent = q.question;
+      optionsBox.innerHTML = "";
+      selected = null;
+      nextBtn.disabled = true;
+      nextBtn.textContent = (current === questions.length - 1) ? "Finish" : "Next";
+
+      q.options.forEach(function (opt) {
+        var b = document.createElement("button");
+        b.className = "option";
+        b.textContent = opt;
+        b.addEventListener("click", function () {
+          selected = opt;
+          optionsBox.querySelectorAll(".option").forEach(function (x) {
+            x.classList.remove("picked");
+          });
+          b.classList.add("picked");
+          nextBtn.disabled = false;
+        });
+        optionsBox.appendChild(b);
+      });
+    }
+
+    nextBtn.addEventListener("click", function () {
+      answers.push(selected);
+      current = current + 1;
+      if (current < questions.length) {
+        showQuestion();
+      } else {
+        showResult();
+        showScreen("screen-result");
+      }
+    });
+
+    function showResult() {
+      var score = 0;
+      var reviewBox = document.getElementById("review-box");
+      reviewBox.innerHTML = "";
+
+      questions.forEach(function (q, i) {
+        var right = (answers[i] === q.answer);
+        if (right) { score = score + 1; }
+
+        var item = document.createElement("div");
+        item.className = "review-item " + (right ? "right" : "wrong");
+
+        var title = document.createElement("div");
+        title.className = "review-q";
+        title.textContent = (i + 1) + ". " + q.question;
+        item.appendChild(title);
+
+        var yours = document.createElement("div");
+        yours.textContent = "Your answer: " + answers[i];
+        item.appendChild(yours);
+
+        if (!right) {
+          var correct = document.createElement("div");
+          correct.textContent = "Correct answer: " + q.answer;
+          item.appendChild(correct);
+        }
+
+        reviewBox.appendChild(item);
+      });
+
+      document.getElementById("score-text").textContent = score + " / " + questions.length;
+      resultText.textContent = (score === questions.length) ? "Perfect score!" : "Review your answers below.";
+    }
+
+    againBtn.addEventListener("click", function () {
+      location.reload();
+    });
+  </script>
+
+</body>
+</html>
