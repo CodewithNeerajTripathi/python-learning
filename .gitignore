@@ -5,3 +5,9 @@ __pycache__/
 chapter/
 chroma_data/
 pages.json
+pages.json
+school.db
+user.txt
+notes.txt
+student.json
+results.json
