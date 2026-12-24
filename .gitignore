@@ -1,6 +1,7 @@
 venv/
+.env
 __pycache__/
-.env
-user.txt
-.env
-school.db
+*.pdf
+chapter/
+chroma_data/
+pages.json
