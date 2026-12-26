@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pdf
+chapter/
+read_pdf.py
+chroma_data/start 

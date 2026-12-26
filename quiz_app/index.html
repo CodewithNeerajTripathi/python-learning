@@ -4,158 +4,449 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quiz Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
+    :root {
+      --c1: #6d5dfc; --c2: #a855f7; --c3: #ec4899;
+      --ink: #1d1b3a; --muted: #6c6a8f; --line: #e7e5fb;
+      --ok: #1fa971; --bad: #e5484d;
+    }
     body {
       margin: 0;
       min-height: 100vh;
+      font-family: "Poppins", "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #3b2fa8 0%, transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, #7b2ff7 0%, transparent 55%),
+        #140c34;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      background: #f3f4fb;
-      font-family: "Segoe UI", Arial, sans-serif;
-      color: #1f2340;
+      padding: 24px 16px 48px;
+      overflow-x: hidden;
     }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+
+    .blob { position: fixed; border-radius: 50%; filter: blur(70px); opacity: 0.45; z-index: 0; animation: float 14s ease-in-out infinite; pointer-events: none; }
+    .b1 { width: 340px; height: 340px; background: #ec4899; top: -80px; left: -100px; }
+    .b2 { width: 300px; height: 300px; background: #22d3ee; bottom: -90px; right: -80px; animation-delay: -5s; }
+    .b3 { width: 240px; height: 240px; background: #a855f7; top: 40%; left: 60%; animation-delay: -9s; }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -40px) scale(1.12); }
+    }
+
+    .wrap { position: relative; z-index: 1; width: 100%; max-width: 620px; display: flex; flex-direction: column; align-items: center; }
+
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--c1), var(--c3));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 22px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.5);
+    }
+    .brand-name { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
+
+    .steps { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; font-size: 13px; color: rgba(255,255,255,0.55); }
+    .step { display: flex; align-items: center; gap: 6px; }
+    .dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px;
+    }
+    .step.active { color: #fff; font-weight: 600; }
+    .step.active .dot { background: linear-gradient(135deg, var(--c1), var(--c3)); color: #fff; box-shadow: 0 0 0 4px rgba(168,85,247,0.3); }
+    .step.done .dot { background: var(--ok); color: #fff; }
+    .line { width: 30px; height: 2px; background: rgba(255,255,255,0.2); }
+
     .card {
       width: 100%;
-      max-width: 520px;
-      margin: 20px;
-      padding: 32px;
-      background: #ffffff;
-      border-radius: 20px;
-      box-shadow: 0 10px 30px rgba(60, 60, 120, 0.12);
+      padding: 34px;
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 28px;
+      box-shadow: 0 30px 70px rgba(10, 5, 40, 0.45);
+      animation: rise 0.5s ease;
     }
-    h1 { margin: 0 0 6px; font-size: 26px; text-align: center; }
-    .sub { margin: 0 0 24px; color: #6b7090; font-size: 15px; text-align: center; }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero-title {
+      margin: 0 0 10px; font-size: 32px; line-height: 1.2; font-weight: 800; text-align: center;
+    }
+    .grad {
+      background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { margin: 0 0 26px; color: var(--muted); font-size: 15px; text-align: center; line-height: 1.6; }
+
     .drop {
-      display: block;
-      padding: 36px 16px;
-      border: 2px dashed #b9bdf0;
-      border-radius: 16px;
-      background: #f7f8ff;
-      cursor: pointer;
-      text-align: center;
+      display: block; padding: 38px 16px; text-align: center; cursor: pointer;
+      border: 2px dashed #c6c0ff; border-radius: 22px;
+      background: linear-gradient(180deg, #faf9ff, #f1eeff);
+      transition: all 0.2s;
     }
-    .drop:hover { background: #eef0ff; }
-    .icon { font-size: 40px; }
-    .drop strong { display: block; margin-top: 8px; }
-    .hint { margin-top: 4px; color: #6b7090; font-size: 13px; }
-    #file-name, #status-box {
-      margin-top: 14px; font-size: 14px; color: #3d44c4; min-height: 20px; text-align: center;
+    .drop:hover, .drop.over { border-color: var(--c2); background: #f1ecff; transform: translateY(-3px); box-shadow: 0 14px 30px rgba(109, 93, 252, 0.18); }
+    .icon { font-size: 50px; display: inline-block; animation: bounce 2.4s ease-in-out infinite; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .drop strong { display: block; margin-top: 10px; font-size: 16px; }
+    .hint { margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+    .chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: 14px; padding: 12px 14px;
+      background: #eefbf4; border: 1.5px solid #bfe9d2; border-radius: 14px;
+      font-size: 14px; font-weight: 500;
     }
+    .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip-x { border: none; background: transparent; font-size: 18px; color: var(--muted); cursor: pointer; }
+
     .primary {
-      width: 100%;
-      margin-top: 18px;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      background: #4f56e0;
-      color: #ffffff;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
+      width: 100%; margin-top: 18px; padding: 16px;
+      border: none; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(135deg, var(--c1), var(--c2) 55%, var(--c3));
+      color: #fff; font-family: inherit; font-size: 16px; font-weight: 600;
+      box-shadow: 0 12px 28px rgba(139, 92, 246, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
     }
-    .primary:disabled { background: #c9cbe8; cursor: not-allowed; }
-    .progress-text { font-size: 14px; color: #6b7090; margin-bottom: 8px; }
-    .bar { height: 8px; background: #e6e8fa; border-radius: 8px; overflow: hidden; }
-    #bar-fill { height: 100%; width: 0%; background: #4f56e0; transition: width 0.3s; }
-    #question-text { font-size: 20px; font-weight: 600; margin: 24px 0 16px; line-height: 1.4; }
+    .primary:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 18px 34px rgba(139, 92, 246, 0.5); }
+    .primary:disabled { background: #d4d2ea; box-shadow: none; cursor: not-allowed; }
+    .secondary {
+      width: 100%; margin-top: 12px; padding: 14px;
+      border: 2px solid var(--line); border-radius: 16px; cursor: pointer;
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .secondary:hover { border-color: var(--c2); color: var(--c1); }
+
+    #status-box { margin-top: 14px; font-size: 14px; text-align: center; min-height: 20px; color: var(--bad); font-weight: 500; }
+
+    .opts { margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: #f7f5ff; }
+    .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+    .opt-label { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .seg { display: flex; gap: 6px; }
+    .seg button {
+      padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px;
+      background: #fff; color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg button:hover { border-color: #b9b0ff; }
+    .seg button.on { border-color: var(--c2); background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; }
+
+    .features { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+    .feat { padding: 8px 14px; border-radius: 999px; background: #f2efff; color: #4b3fc9; font-size: 12.5px; font-weight: 600; }
+
+    .loading { text-align: center; padding: 50px 30px; }
+    .ring-spin {
+      width: 84px; height: 84px; margin: 0 auto 24px; border-radius: 50%;
+      border: 8px solid #ece9ff; border-top-color: var(--c2); border-right-color: var(--c3);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading h2 { margin: 0 0 8px; font-size: 22px; }
+    #loading-msg { color: var(--c1); font-weight: 600; min-height: 24px; }
+    .loading .tiny { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+    .progress-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+    .bar { height: 12px; background: #ece9ff; border-radius: 12px; overflow: hidden; }
+    #bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3)); border-radius: 12px; transition: width 0.5s ease; }
+    .qwrap { animation: slide 0.4s ease; }
+    @keyframes slide { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+    #q-number {
+      display: inline-block; margin: 24px 0 10px; padding: 5px 14px; border-radius: 999px;
+      background: #f2efff; color: #4b3fc9; font-size: 13px; font-weight: 700;
+    }
+    #question-text { font-size: 22px; font-weight: 700; line-height: 1.45; margin: 0 0 22px; }
+
     .option {
-      display: block;
-      width: 100%;
-      margin-bottom: 10px;
-      padding: 14px 16px;
-      border: 2px solid #e1e3f5;
-      border-radius: 12px;
-      background: #ffffff;
-      color: #1f2340;
-      font-size: 15px;
-      text-align: left;
-      cursor: pointer;
+      display: flex; align-items: center; gap: 14px; width: 100%;
+      margin-bottom: 12px; padding: 14px 16px;
+      border: 2px solid var(--line); border-radius: 16px; background: #fff;
+      color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer;
+      transition: all 0.15s;
     }
-    .option:hover { border-color: #b9bdf0; }
-    .option.picked { border-color: #4f56e0; background: #eef0ff; }
-    .center { text-align: center; }
-    .score { font-size: 48px; font-weight: 700; text-align: center; color: #4f56e0; margin: 8px 0 4px; }
-    .review-item { padding: 14px 16px; border-radius: 12px; margin-bottom: 12px; border: 2px solid; font-size: 14px; line-height: 1.5; }
-    .review-item.right { border-color: #bfe6c9; background: #f1fbf4; }
-    .review-item.wrong { border-color: #f3c2c2; background: #fff4f4; }
-    .review-q { font-weight: 600; margin-bottom: 6px; }
+    .option:hover { border-color: #b9b0ff; background: #faf9ff; transform: translateX(4px); }
+    .badge {
+      flex: none; width: 36px; height: 36px; border-radius: 12px;
+      background: #f2efff; color: #4b3fc9; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .option.picked {
+      border-color: var(--c2); background: linear-gradient(135deg, #f4f0ff, #fdf0fa);
+      animation: pop 0.25s ease;
+    }
+    .option.picked .badge { background: linear-gradient(135deg, var(--c1), var(--c3)); color: #fff; }
+    @keyframes pop { 0% { transform: scale(0.97); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+    .trophy { text-align: center; font-size: 54px; margin-bottom: 4px; animation: bounce 2.4s ease-in-out infinite; }
+    .result-title { text-align: center; font-size: 26px; font-weight: 800; margin: 0 0 4px; }
+    .ring {
+      --pct: 0;
+      width: 168px; height: 168px; margin: 14px auto 18px; border-radius: 50%;
+      background: conic-gradient(var(--c2) calc(var(--pct) * 1%), #ece9ff 0);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ring-inner { width: 132px; height: 132px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #score-text { font-size: 36px; font-weight: 800; }
+    .ring-label { font-size: 12px; color: var(--muted); }
+    .message { text-align: center; color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+
+    .review-item {
+      display: flex; gap: 12px; padding: 14px 16px; margin-bottom: 12px;
+      border-radius: 16px; border: 2px solid; font-size: 14px; line-height: 1.55;
+    }
+    .review-item.right { border-color: #bfe9d2; background: #f1fbf5; }
+    .review-item.wrong { border-color: #f6c7c9; background: #fff5f5; }
+    .mark { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; }
+    .right .mark { background: var(--ok); }
+    .wrong .mark { background: var(--bad); }
+    .review-q { font-weight: 600; margin-bottom: 4px; }
+    .review-line { color: #4a4770; }
+    .good-text { color: #167a50; font-weight: 600; }
+
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+    .piece { position: absolute; top: -20px; width: 10px; height: 16px; opacity: 0.95; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+    @media (max-width: 480px) {
+      .card { padding: 22px; }
+      .hero-title { font-size: 26px; }
+      #question-text { font-size: 19px; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="card" id="screen-upload">
-    <h1>Quiz Maker</h1>
-    <p class="sub">Upload a chapter and get a 10 question quiz.</p>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div id="confetti"></div>
 
-    <label class="drop" for="file-input">
-      <div class="icon">&#128196;</div>
-      <strong>Click to choose a file</strong>
-      <div class="hint">PDF or photo of the chapter</div>
-    </label>
-    <input type="file" id="file-input" accept=".pdf,image/*" hidden>
-    <div id="file-name"></div>
+  <div class="wrap">
 
-    <button class="primary" id="make-btn" disabled>Make quiz from this chapter</button>
-    <div id="status-box"></div>
+    <div class="brand">
+      <div class="logo">Q</div>
+      <div class="brand-name">Quiz Maker</div>
+    </div>
+
+    <div class="steps">
+      <div class="step active" id="step-1"><div class="dot">1</div>Upload</div>
+      <div class="line"></div>
+      <div class="step" id="step-2"><div class="dot">2</div>Quiz</div>
+      <div class="line"></div>
+      <div class="step" id="step-3"><div class="dot">3</div>Result</div>
+    </div>
+
+    <div class="card" id="screen-upload">
+      <h1 class="hero-title">Turn any chapter into a <span class="grad">smart quiz</span></h1>
+      <p class="sub">Upload a PDF or a photo of a page. We read it, write 10 questions, and check every answer.</p>
+
+      <label class="drop" id="drop-zone" for="file-input">
+        <div class="icon">&#128196;</div>
+        <strong>Click to choose a file, or drop it here</strong>
+        <div class="hint">PDF or photo of the chapter</div>
+      </label>
+      <input type="file" id="file-input" accept=".pdf,image/*" hidden>
+
+      <div class="chip hidden" id="file-chip">
+        <span class="chip-name" id="file-chip-name"></span>
+        <button class="chip-x" id="file-chip-x" title="Remove">&#10005;</button>
+      </div>
+
+      <div class="opts">
+        <div class="opt-row">
+          <div class="opt-label">Questions</div>
+          <div class="seg" data-key="count">
+            <button type="button" data-value="5">5</button>
+            <button type="button" data-value="10" class="on">10</button>
+            <button type="button" data-value="15">15</button>
+          </div>
+        </div>
+        <div class="opt-row">
+          <div class="opt-label">Level</div>
+          <div class="seg" data-key="level">
+            <button type="button" data-value="easy">Easy</button>
+            <button type="button" data-value="medium" class="on">Medium</button>
+            <button type="button" data-value="hard">Hard</button>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="primary" id="make-btn" disabled>Make quiz from this chapter &rarr;</button>
+      <div id="status-box"></div>
+
+      <div class="features">
+        <span class="feat">&#128196; PDF or photo</span>
+        <span class="feat">&#10024; 10 questions</span>
+        <span class="feat">&#9989; Answers checked</span>
+      </div>
+    </div>
+
+    <div class="card loading hidden" id="screen-loading">
+      <div class="ring-spin"></div>
+      <h2>Building your quiz</h2>
+      <div id="loading-msg">Reading your chapter...</div>
+      <div class="tiny">Scanned pages can take 1 to 2 minutes. Please keep this page open.</div>
+    </div>
+
+    <div class="card hidden" id="screen-quiz">
+      <div class="progress-row">
+        <span id="progress-text"></span>
+        <span id="percent-text"></span>
+      </div>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="qwrap" id="qwrap">
+        <span id="q-number"></span>
+        <div id="question-text"></div>
+        <div id="options-box"></div>
+      </div>
+      <button class="primary" id="next-btn" disabled>Next &rarr;</button>
+    </div>
+
+    <div class="card hidden" id="screen-result">
+      <div class="trophy" id="trophy"></div>
+      <h2 class="result-title" id="result-title"></h2>
+      <div class="ring" id="ring">
+        <div class="ring-inner">
+          <div id="score-text"></div>
+          <div class="ring-label">your score</div>
+        </div>
+      </div>
+      <p class="message" id="result-text"></p>
+      <div id="review-box"></div>
+      <button class="primary" id="again-btn">Start new quiz</button>
+      <button class="secondary" id="retry-btn">Try the same quiz again</button>
+    </div>
+
   </div>
 
-  <div class="card hidden" id="screen-quiz">
-    <div class="progress-text" id="progress-text"></div>
-    <div class="bar"><div id="bar-fill"></div></div>
-    <div id="question-text"></div>
-    <div id="options-box"></div>
-    <button class="primary" id="next-btn" disabled>Next</button>
-  </div>
-
-  <div class="card hidden" id="screen-result">
-    <h1>Quiz finished</h1>
-    <div class="score" id="score-text"></div>
-    <p class="sub" id="result-text"></p>
-    <div id="review-box"></div>
-    <button class="primary" id="again-btn">Start new quiz</button>
-  </div>
   <script>
     var fileInput = document.getElementById("file-input");
-    var fileName = document.getElementById("file-name");
     var makeBtn = document.getElementById("make-btn");
     var statusBox = document.getElementById("status-box");
+    var dropZone = document.getElementById("drop-zone");
+    var fileChip = document.getElementById("file-chip");
+    var fileChipName = document.getElementById("file-chip-name");
+    var fileChipX = document.getElementById("file-chip-x");
+    var loadingMsg = document.getElementById("loading-msg");
 
     var progressText = document.getElementById("progress-text");
+    var percentText = document.getElementById("percent-text");
     var barFill = document.getElementById("bar-fill");
+    var qNumber = document.getElementById("q-number");
     var questionText = document.getElementById("question-text");
     var optionsBox = document.getElementById("options-box");
     var nextBtn = document.getElementById("next-btn");
-    var resultText = document.getElementById("result-text");
+    var qwrap = document.getElementById("qwrap");
+
     var againBtn = document.getElementById("again-btn");
+    var retryBtn = document.getElementById("retry-btn");
 
     var questions = [];
     var current = 0;
     var answers = [];
     var selected = null;
+    var loadingTimer = null;
+    var choices = { count: "10", level: "medium", language: "English" };
+
+    document.querySelectorAll(".seg").forEach(function (group) {
+      var key = group.getAttribute("data-key");
+      group.querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          group.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+          btn.classList.add("on");
+          choices[key] = btn.getAttribute("data-value");
+        });
+      });
+    });
 
     function showScreen(id) {
-      document.getElementById("screen-upload").classList.add("hidden");
-      document.getElementById("screen-quiz").classList.add("hidden");
-      document.getElementById("screen-result").classList.add("hidden");
+      var all = ["screen-upload", "screen-loading", "screen-quiz", "screen-result"];
+      all.forEach(function (s) { document.getElementById(s).classList.add("hidden"); });
       document.getElementById(id).classList.remove("hidden");
+
+      var now = 0;
+      if (id === "screen-quiz") { now = 1; }
+      if (id === "screen-result") { now = 2; }
+      for (var i = 0; i < 3; i++) {
+        var step = document.getElementById("step-" + (i + 1));
+        step.classList.remove("active", "done");
+        if (i < now) { step.classList.add("done"); }
+        if (i === now) { step.classList.add("active"); }
+      }
+      window.scrollTo(0, 0);
     }
 
-    fileInput.addEventListener("change", function () {
+    function chooseFile() {
       if (fileInput.files.length > 0) {
-        fileName.textContent = "Selected: " + fileInput.files[0].name;
+        var f = fileInput.files[0];
+        var mb = (f.size / 1048576).toFixed(1);
+        fileChipName.textContent = "\u2705 " + f.name + " (" + mb + " MB)";
+        fileChip.classList.remove("hidden");
         makeBtn.disabled = false;
+        statusBox.textContent = "";
+      }
+    }
+
+    fileInput.addEventListener("change", chooseFile);
+
+    fileChipX.addEventListener("click", function () {
+      fileInput.value = "";
+      fileChip.classList.add("hidden");
+      makeBtn.disabled = true;
+    });
+
+    dropZone.addEventListener("dragover", function (e) {
+      e.preventDefault();
+      dropZone.classList.add("over");
+    });
+    dropZone.addEventListener("dragleave", function () {
+      dropZone.classList.remove("over");
+    });
+    dropZone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      dropZone.classList.remove("over");
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        chooseFile();
       }
     });
+
+    var messages = [
+      "Reading your chapter...",
+      "Finding the key ideas...",
+      "Writing your questions...",
+      "Checking every answer...",
+      "Almost there..."
+    ];
+
+    function startLoading() {
+      var i = 0;
+      loadingMsg.textContent = messages[0];
+      loadingTimer = setInterval(function () {
+        i = Math.min(i + 1, messages.length - 1);
+        loadingMsg.textContent = messages[i];
+      }, 8000);
+    }
+
+    function stopLoading() {
+      clearInterval(loadingTimer);
+    }
 
     makeBtn.addEventListener("click", function () {
       var formData = new FormData();
       formData.append("file", fileInput.files[0]);
+      formData.append("count", choices.count);
+      formData.append("level", choices.level);
+      formData.append("language", choices.language);
 
-      statusBox.textContent = "Making your quiz... this takes about 30 seconds.";
-      makeBtn.disabled = true;
+      statusBox.textContent = "";
+      showScreen("screen-loading");
+      startLoading();
 
       fetch("/make-quiz", { method: "POST", body: formData })
         .then(function (res) {
@@ -166,6 +457,7 @@
           if (data.questions.length === 0) {
             throw new Error("No good questions came back. Try again.");
           }
+          stopLoading();
           questions = data.questions;
           current = 0;
           answers = [];
@@ -173,25 +465,44 @@
           showQuestion();
         })
         .catch(function (error) {
+          stopLoading();
+          showScreen("screen-upload");
           statusBox.textContent = "Something went wrong: " + error.message;
-          makeBtn.disabled = false;
         });
     });
 
     function showQuestion() {
       var q = questions[current];
+      var pct = Math.round(current / questions.length * 100);
       progressText.textContent = "Question " + (current + 1) + " of " + questions.length;
-      barFill.style.width = (current / questions.length * 100) + "%";
+      percentText.textContent = pct + "%";
+      barFill.style.width = pct + "%";
+      qNumber.textContent = "Question " + (current + 1);
       questionText.textContent = q.question;
       optionsBox.innerHTML = "";
       selected = null;
       nextBtn.disabled = true;
-      nextBtn.textContent = (current === questions.length - 1) ? "Finish" : "Next";
+      nextBtn.textContent = (current === questions.length - 1) ? "Finish \u2713" : "Next \u2192";
 
-      q.options.forEach(function (opt) {
+      qwrap.style.animation = "none";
+      void qwrap.offsetWidth;
+      qwrap.style.animation = "";
+
+      var letters = ["A", "B", "C", "D"];
+      q.options.forEach(function (opt, i) {
         var b = document.createElement("button");
         b.className = "option";
-        b.textContent = opt;
+
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = letters[i];
+
+        var label = document.createElement("span");
+        label.textContent = opt;
+
+        b.appendChild(badge);
+        b.appendChild(label);
+
         b.addEventListener("click", function () {
           selected = opt;
           optionsBox.querySelectorAll(".option").forEach(function (x) {
@@ -210,10 +521,40 @@
       if (current < questions.length) {
         showQuestion();
       } else {
-        showResult();
         showScreen("screen-result");
+        showResult();
       }
     });
+
+    function launchConfetti() {
+      var box = document.getElementById("confetti");
+      var colors = ["#6d5dfc", "#a855f7", "#ec4899", "#22d3ee", "#fbbf24", "#34d399"];
+      for (var i = 0; i < 70; i++) {
+        var p = document.createElement("span");
+        p.className = "piece";
+        p.style.left = Math.random() * 100 + "%";
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.animationDuration = (2.5 + Math.random() * 2.5) + "s";
+        p.style.animationDelay = (Math.random() * 0.8) + "s";
+        box.appendChild(p);
+      }
+      setTimeout(function () { box.innerHTML = ""; }, 6000);
+    }
+
+    function animateScore(score, total, pct) {
+      var ring = document.getElementById("ring");
+      var scoreText = document.getElementById("score-text");
+      var start = null;
+      function step(ts) {
+        if (!start) { start = ts; }
+        var p = Math.min((ts - start) / 1000, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        ring.style.setProperty("--pct", pct * eased);
+        scoreText.textContent = Math.round(score * eased) + "/" + total;
+        if (p < 1) { requestAnimationFrame(step); }
+      }
+      requestAnimationFrame(step);
+    }
 
     function showResult() {
       var score = 0;
@@ -227,30 +568,59 @@
         var item = document.createElement("div");
         item.className = "review-item " + (right ? "right" : "wrong");
 
+        var mark = document.createElement("div");
+        mark.className = "mark";
+        mark.textContent = right ? "\u2713" : "\u2717";
+
+        var body = document.createElement("div");
+
         var title = document.createElement("div");
         title.className = "review-q";
         title.textContent = (i + 1) + ". " + q.question;
-        item.appendChild(title);
+        body.appendChild(title);
 
         var yours = document.createElement("div");
+        yours.className = "review-line";
         yours.textContent = "Your answer: " + answers[i];
-        item.appendChild(yours);
+        body.appendChild(yours);
 
         if (!right) {
           var correct = document.createElement("div");
+          correct.className = "review-line good-text";
           correct.textContent = "Correct answer: " + q.answer;
-          item.appendChild(correct);
+          body.appendChild(correct);
         }
 
+        item.appendChild(mark);
+        item.appendChild(body);
         reviewBox.appendChild(item);
       });
 
-      document.getElementById("score-text").textContent = score + " / " + questions.length;
-      resultText.textContent = (score === questions.length) ? "Perfect score!" : "Review your answers below.";
+      var pct = Math.round(score / questions.length * 100);
+      var trophy = "\uD83D\uDCDA";
+      var title2 = "Keep practising!";
+      var msg = "Read the chapter again and try once more.";
+      if (pct === 100) { trophy = "\uD83C\uDFC6"; title2 = "Perfect score!"; msg = "You know this chapter really well."; }
+      else if (pct >= 70) { trophy = "\uD83C\uDF89"; title2 = "Great job!"; msg = "Check the few you missed below."; }
+      else if (pct >= 40) { trophy = "\uD83D\uDC4D"; title2 = "Good try!"; msg = "Review your answers below."; }
+
+      document.getElementById("trophy").textContent = trophy;
+      document.getElementById("result-title").textContent = title2;
+      document.getElementById("result-text").textContent = msg;
+
+      animateScore(score, questions.length, pct);
+      if (pct >= 70) { launchConfetti(); }
     }
 
     againBtn.addEventListener("click", function () {
       location.reload();
+    });
+
+    retryBtn.addEventListener("click", function () {
+      current = 0;
+      answers = [];
+      showScreen("screen-quiz");
+      showQuestion();
     });
   </script>
 

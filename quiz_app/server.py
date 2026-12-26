@@ -1,9 +1,11 @@
 import io
 import time
+import base64
+import pymupdf
 import os
 import json
 from dotenv import load_dotenv
-from fastapi import FastAPI, UploadFile, HTTPException
+from fastapi import FastAPI, UploadFile, HTTPException, Form
 from fastapi.responses import FileResponse
 from groq import Groq, RateLimitError
 from pypdf import PdfReader
@@ -53,8 +55,52 @@ class Quiz(BaseModel):
     questions: list[Question]
 
 
-def generate_quiz(chapter):
-    prompt = f"""Make 10 multiple choice questions from the chapter below.
+VISION_MODEL = "qwen/qwen3.8-27b"
+
+
+def image_to_text(png_bytes, media_type="image/png"):
+    b64 = base64.b64encode(png_bytes).decode("utf-8")
+    for attempt in range(1, 5):
+        try:
+            response = client.chat.completions.create(
+                model=VISION_MODEL,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "Write down all the text you can see in this image. Reply with only the text."},
+                            {"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{b64}"}},
+                        ],
+                    }
+                ],
+            )
+            return response.choices[0].message.content
+        except RateLimitError:
+            print("Too many tokens, waiting 15 seconds...")
+            time.sleep(15)
+    raise HTTPException(status_code=429, detail="Too many requests, please try again in a minute")
+
+
+def pdf_pages_to_text(data, max_pages=3):
+    doc = pymupdf.open(stream=data, filetype="pdf")
+    parts = []
+    for i in range(min(max_pages, len(doc))):
+        picture = doc[i].get_pixmap(dpi=120)
+        parts.append(image_to_text(picture.tobytes("png")))
+    return "\n".join(parts)
+
+
+def extract_json(text):
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError("No JSON found")
+    return json.loads(text[start:end + 1])
+
+
+def generate_quiz(chapter, count=10, level="medium", language="English"):
+    prompt = f"""Make {count} multiple choice questions from the chapter below.
+The level is {level}. Write the questions and options in the same language as the chapter: a Hindi chapter gets Hindi questions, an English chapter gets English questions.
 Use ONLY the chapter. Do not use any other knowledge.
 Reply with only JSON and no other words.
 Use exactly this shape:
@@ -68,9 +114,9 @@ CHAPTER:
     for attempt in range(1, 4):
         result = call_llm(prompt)
         try:
-            data = json.loads(result)
+            data = extract_json(result)
             return Quiz(**data)
-        except (json.JSONDecodeError, ValidationError):
+        except (ValueError, ValidationError):
             print("Bad form, asking again.")
     return None
 
@@ -89,25 +135,61 @@ QUESTIONS:
 CHAPTER:
 {chapter}"""
 
-    reply = json.loads(call_llm(check_prompt, temperature=0))
-    return [r.strip().upper().startswith("YES") for r in reply["results"]]
+    for attempt in range(1, 4):
+        raw = call_llm(check_prompt, temperature=0)
+        try:
+            reply = extract_json(raw)
+            results = [r.strip().upper().startswith("YES") for r in reply["results"]]
+            if len(results) == len(questions):
+                return results
+        except (ValueError, KeyError):
+            pass
+        print("Checker gave a bad reply, asking again. It said:", raw[:200])
+
+    raise HTTPException(status_code=502, detail="Could not check the quiz, please try again")
 
 
 @app.post("/make-quiz")
-def make_quiz(file: UploadFile):
+def make_quiz(
+    file: UploadFile,
+    count: int = Form(10),
+    level: str = Form("medium"),
+    language: str = Form("English"),
+):
+    t0 = time.time()
+    count = max(3, min(count, 15))
+    if level not in ["easy", "medium", "hard"]:
+        level = "medium"
+    if language not in ["English", "Hindi"]:
+        language = "English"
     data = file.file.read()
-    reader = PdfReader(io.BytesIO(data))
+    kind = file.content_type or ""
 
-    text = ""
-    for page in reader.pages:
-        text = text + page.extract_text()
+    if kind.startswith("image/"):
+        text = image_to_text(data, media_type=kind)
+    else:
+        reader = PdfReader(io.BytesIO(data))
+        text = ""
+        for page in reader.pages:
+            text = text + (page.extract_text() or "")
+        if len(text.strip()) < 300:
+            print("No real text in the PDF, reading the pages as pictures...")
+            text = pdf_pages_to_text(data)
+
     chapter = text[:6000]
+    print("Chapter letters:", len(chapter.strip()))
+    print("Time to read the file:", round(time.time() - t0, 1), "seconds")
 
-    quiz = generate_quiz(chapter)
+    if len(chapter.strip()) < 300:
+        raise HTTPException(status_code=400, detail="Could not read enough text from this file.")
+
+    quiz = generate_quiz(chapter, count, level, language)
     if quiz is None:
         raise HTTPException(status_code=502, detail="Could not make a good quiz")
 
+    print("Time until questions are written:", round(time.time() - t0, 1), "seconds")
     results = check_all(quiz.questions, chapter)
+    print("Time until checking is done:", round(time.time() - t0, 1), "seconds")
 
     good = []
     for q, ok in zip(quiz.questions, results):
